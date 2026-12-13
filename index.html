@@ -1,0 +1,581 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#09070e">
+<title>Matt Rife | Admin Control Center</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+
+<style>
+:root{
+ --bg:#09070e;--panel:#15111d;--panel2:#1d1727;
+ --purple:#a98aff;--pink:#e879f9;--text:#f7f3ff;
+ --muted:#aaa0b9;--border:#30263e;--red:#ff657d;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;min-height:100vh
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+#loginPage{
+ min-height:100vh;display:flex;align-items:center;
+ justify-content:center;padding:20px;
+ background:radial-gradient(ellipse at top,#35204d,#09070e 65%);
+}
+.login{
+ width:100%;max-width:390px;background:var(--panel);
+ border:1px solid var(--border);border-radius:22px;
+ padding:30px;box-shadow:0 20px 70px #0008
+}
+.logo{
+ width:55px;height:55px;border-radius:17px;
+ background:linear-gradient(135deg,#a98aff,#e879f9);
+ display:grid;place-items:center;color:#160d22;
+ font-size:25px;font-weight:bold;margin-bottom:20px
+}
+h1{font-size:25px;margin:0 0 8px}
+p{color:var(--muted);line-height:1.5}
+input,textarea,select{
+ width:100%;background:#0e0b14;border:1px solid var(--border);
+ color:white;border-radius:10px;padding:13px;margin:7px 0 14px;
+ outline:none
+}
+input:focus,textarea:focus,select:focus{border-color:var(--purple)}
+textarea{min-height:85px;resize:vertical}
+.btn{
+ background:linear-gradient(135deg,#a98aff,#d879ed);
+ color:#160d22;border:0;border-radius:10px;
+ padding:12px 17px;font-weight:bold
+}
+.btn.full{width:100%}
+.btn.secondary{background:#30243e;color:white}
+.btn.danger{background:#48202c;color:#ff9bad}
+.btn.small{padding:8px 11px;font-size:12px}
+.error{color:#ff8296;font-size:13px;min-height:20px}
+#app{display:none;min-height:100vh}
+header{
+ position:sticky;top:0;z-index:5;background:#100c18ee;
+ backdrop-filter:blur(15px);border-bottom:1px solid var(--border);
+ padding:15px 20px;display:flex;align-items:center;
+ justify-content:space-between;gap:10px
+}
+.brand{font-weight:bold;font-size:17px}
+.brand span{color:var(--purple)}
+.layout{display:flex;max-width:1450px;margin:auto}
+aside{
+ width:225px;padding:20px 14px;border-right:1px solid var(--border);
+ min-height:calc(100vh - 65px)
+}
+.nav{
+ width:100%;text-align:left;padding:13px;margin-bottom:6px;
+ color:var(--muted);background:transparent;border:0;
+ border-radius:9px
+}
+.nav.active,.nav:hover{background:#30243e;color:white}
+main{flex:1;min-width:0;padding:25px}
+.section{display:none}
+.section.active{display:block}
+.heading{margin-bottom:22px}
+.heading h1{font-size:27px}
+.cards{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:13px;margin-bottom:25px
+}
+.card,.panel{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:15px;padding:18px;margin-bottom:16px
+}
+.card small{color:var(--muted)}
+.card h2{font-size:28px;margin:12px 0 0}
+.panel h3{margin-top:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input,.row select{flex:1;min-width:140px}
+.event,.faq{
+ padding:14px 0;border-bottom:1px solid var(--border);
+ display:flex;justify-content:space-between;gap:12px;
+ align-items:center
+}
+.event:last-child,.faq:last-child{border:0}
+.event strong,.faq strong{display:block;margin-bottom:5px}
+.muted{color:var(--muted);font-size:13px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.badge{
+ display:inline-block;background:#30243e;color:#d7c3ff;
+ padding:5px 8px;border-radius:20px;font-size:11px
+}
+.notice{
+ padding:12px;border-radius:10px;background:#211a2b;
+ color:#cbb9e8;font-size:13px;margin-bottom:15px
+}
+hr{border:0;border-top:1px solid var(--border);margin:20px 0}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+@media(max-width:850px){
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ aside{width:65px;padding:12px 6px}
+ .nav{font-size:0;text-align:center}
+ .nav span{font-size:19px}
+ main{padding:17px}
+}
+@media(max-width:500px){
+ header{padding:13px}
+ .brand{font-size:14px}
+ .cards{gap:8px}
+ .card{padding:12px}
+ .card h2{font-size:23px}
+ main{padding:12px}
+ .event{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage">
+ <div class="login">
+  <div class="logo">MR</div>
+  <h1>Admin Control Center</h1>
+  <p>Matt Rife website management portal. Sign in to continue.</p>
+
+  <form id="loginForm">
+   <label>Email address</label>
+   <input id="email" type="email" placeholder="Admin email" required>
+   <label>Password</label>
+   <input id="password" type="password" placeholder="Your password" required>
+   <button class="btn full" id="loginBtn">Secure Login</button>
+  </form>
+  <div class="error" id="loginError"></div>
+  <p class="muted">Authorised administrators only.</p>
+ </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="app">
+<header>
+ <div class="brand">MATT RIFE <span>CONTROL CENTER</span></div>
+ <button class="btn danger small" onclick="logout()">Logout ↗</button>
+</header>
+
+<div class="layout">
+<aside>
+ <button class="nav active" data-page="dashboard"><span>▦</span> Dashboard</button>
+ <button class="nav" data-page="shows"><span>🎤</span> Shows</button>
+ <button class="nav" data-page="tickets"><span>🎟</span> Ticket Links</button>
+ <button class="nav" data-page="countdown"><span>⏳</span> Countdown</button>
+ <button class="nav" data-page="faqs"><span>❔</span> FAQs</button>
+ <button class="nav" data-page="settings"><span>⚙</span> Settings</button>
+ <button class="nav" data-page="backup"><span>💾</span> Backup</button>
+</aside>
+
+<main>
+
+<!-- DASHBOARD -->
+<section class="section active" id="dashboard">
+ <div class="heading">
+  <h1>Dashboard Overview</h1>
+  <p>Welcome to your website control center.</p>
+ </div>
+ <div class="cards">
+  <div class="card"><small>Total Shows</small><h2 id="statShows">0</h2></div>
+  <div class="card"><small>Ticket Links</small><h2 id="statTickets">0</h2></div>
+  <div class="card"><small>FAQs</small><h2 id="statFaqs">0</h2></div>
+  <div class="card"><small>Next Show</small><h2 id="statNext">—</h2></div>
+ </div>
+ <div class="panel">
+  <h3>Recent Shows</h3>
+  <div id="recentShows"></div>
+ </div>
+ <div class="panel">
+  <h3>Admin Status</h3>
+  <span class="badge">Authenticated</span>
+  <p class="muted" id="adminEmail"></p>
+ </div>
+</section>
+
+<!-- SHOWS -->
+<section class="section" id="shows">
+ <div class="heading"><h1>Manage Shows</h1><p>Add, edit and remove show listings.</p></div>
+ <div class="panel">
+  <h3 id="showFormTitle">Add New Show</h3>
+  <input id="showId" type="hidden">
+  <input id="showArtist" placeholder="Artist / show name">
+  <input id="showCity" placeholder="City">
+  <input id="showVenue" placeholder="Venue">
+  <label>Show date</label>
+  <input id="showDate" type="date">
+  <input id="showTime" placeholder="Show time (optional)">
+  <input id="showUrl" type="url" placeholder="Ticket URL">
+  <textarea id="showNotes" placeholder="Additional information"></textarea>
+  <div class="row">
+   <button class="btn" onclick="saveShow()">Save Show</button>
+   <button class="btn secondary" onclick="clearShowForm()">Clear</button>
+  </div>
+ </div>
+ <div class="panel">
+  <h3>All Shows</h3>
+  <div id="showList"></div>
+ </div>
+</section>
+
+<!-- TICKETS -->
+<section class="section" id="tickets">
+ <div class="heading"><h1>Ticket Links</h1><p>Manage the ticket destinations displayed in your website.</p></div>
+ <div class="panel">
+  <h3>Add Ticket Link</h3>
+  <input id="ticketName" placeholder="Link name">
+  <input id="ticketUrl" type="url" placeholder="https://example.com">
+  <button class="btn" onclick="addTicket()">Add Link</button>
+ </div>
+ <div class="panel"><h3>Saved Links</h3><div id="ticketList"></div></div>
+ <div class="notice">Your Telegram contact link can also be stored here. It is not a ticket checkout service.</div>
+</section>
+
+<!-- COUNTDOWN -->
+<section class="section" id="countdown">
+ <div class="heading"><h1>Countdown Manager</h1><p>Choose the show used for the countdown.</p></div>
+ <div class="panel">
+  <h3>Select Countdown Event</h3>
+  <select id="countdownSelect"></select>
+  <button class="btn" onclick="saveCountdown()">Save Countdown Event</button>
+  <hr>
+  <h3>Countdown Preview</h3>
+  <h2 id="countdownPreview">Select a show</h2>
+ </div>
+</section>
+
+<!-- FAQS -->
+<section class="section" id="faqs">
+ <div class="heading"><h1>FAQ Manager</h1><p>Manage frequently asked questions.</p></div>
+ <div class="panel">
+  <h3>Add FAQ</h3>
+  <input id="faqId" type="hidden">
+  <input id="faqQuestion" placeholder="Question">
+  <textarea id="faqAnswer" placeholder="Answer"></textarea>
+  <button class="btn" onclick="saveFaq()">Save FAQ</button>
+ </div>
+ <div class="panel"><h3>Saved FAQs</h3><div id="faqList"></div></div>
+</section>
+
+<!-- SETTINGS -->
+<section class="section" id="settings">
+ <div class="heading"><h1>Website Settings</h1><p>Basic website information.</p></div>
+ <div class="panel">
+  <label>Website name</label>
+  <input id="siteName" placeholder="Website name">
+  <label>Telegram contact URL</label>
+  <input id="telegramUrl" placeholder="https://t.me/yourchannel">
+  <label>Website description</label>
+  <textarea id="siteDescription"></textarea>
+  <button class="btn" onclick="saveSettings()">Save Settings</button>
+ </div>
+ <div class="notice">
+  This is an independent fan-information project, not an official Matt Rife website.
+ </div>
+</section>
+
+<!-- BACKUP -->
+<section class="section" id="backup">
+ <div class="heading"><h1>Backup & Restore</h1><p>Keep a copy of your dashboard data.</p></div>
+ <div class="panel">
+  <h3>Export Backup</h3>
+  <p>Download your shows, ticket links, FAQs and settings as JSON.</p>
+  <button class="btn" onclick="exportData()">Download Backup</button>
+ </div>
+ <div class="panel">
+  <h3>Import Backup</h3>
+  <input type="file" id="importFile" accept=".json,application/json">
+  <button class="btn" onclick="importData()">Restore Backup</button>
+ </div>
+ <div class="panel">
+  <h3>Reset Dashboard</h3>
+  <p>This replaces your saved dashboard data with the original sample data.</p>
+  <button class="btn danger" onclick="resetData()">Reset Data</button>
+ </div>
+</section>
+
+</main>
+</div>
+<footer>Matt Rife Control Center · Independent fan project</footer>
+</div>
+
+<script>
+// FIREBASE CONFIGURATION
+const firebaseConfig = {
+ apiKey: "AIzaSyCHKX5i7nbVhq1nlwCSZXULsRLyr9SoioI",
+ authDomain: "matt-rife-admin.firebaseapp.com",
+ projectId: "matt-rife-admin",
+ storageBucket: "matt-rife-admin.firebasestorage.app",
+ messagingSenderId: "680991132575",
+ appId: "1:680991132575:web:2fa8afc2e14a0620b14baa",
+ measurementId: "G-8G6KGDS16T"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+const KEY = "mattRifeAdminV2";
+
+const starterData = {
+ shows:[
+  {id:1,artist:"Matt Rife",city:"Fort Worth",venue:"Comedy Show",date:"2026-12-18",time:"",url:"",notes:""},
+  {id:2,artist:"Matt Rife",city:"Fort Worth",venue:"Comedy Show",date:"2026-12-19",time:"",url:"",notes:""},
+  {id:3,artist:"Matt Rife",city:"Phoenix",venue:"Comedy Show",date:"2026-12-26",time:"",url:"",notes:""},
+  {id:4,artist:"Matt Rife",city:"Phoenix",venue:"Comedy Show",date:"2026-12-27",time:"",url:"",notes:""},
+  {id:5,artist:"Matt Rife",city:"New Orleans",venue:"Comedy Show",date:"2026-12-30",time:"",url:"",notes:""},
+  {id:6,artist:"Matt Rife",city:"Chicago",venue:"Comedy Show",date:"2027-01-07",time:"",url:"",notes:""},
+  {id:7,artist:"Matt Rife",city:"Knoxville",venue:"Comedy Show",date:"2027-01-08",time:"",url:"",notes:""},
+  {id:8,artist:"Matt Rife",city:"Memphis",venue:"Comedy Show",date:"2027-01-09",time:"",url:"",notes:""},
+  {id:9,artist:"Matt Rife",city:"Huntsville",venue:"Comedy Show",date:"2027-01-10",time:"",url:"",notes:""},
+  {id:10,artist:"Matt Rife",city:"Columbus",venue:"Comedy Show",date:"2027-07-17",time:"",url:"",notes:""}
+ ],
+ tickets:[],
+ faqs:[
+  {id:1,q:"Where can I find tickets?",a:"Use the ticket link provided for each listed event."},
+  {id:2,q:"Is this the official Matt Rife website?",a:"No. This is an independent fan-information project."},
+  {id:3,q:"How do I contact the website?",a:"Use the Telegram contact link shown on the website."}
+ ],
+ settings:{
+  name:"Matt Rife Shows",
+  telegram:"https://t.me/matthewrife690",
+  description:"Independent Matt Rife show information."
+ },
+ countdown:null
+};
+
+let data;
+
+function loadData(){
+ try{
+  data=JSON.parse(localStorage.getItem(KEY)) || structuredClone(starterData);
+ }catch(e){data=JSON.parse(JSON.stringify(starterData))}
+}
+
+function saveData(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+ renderAll();
+}
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+// AUTHENTICATION
+auth.onAuthStateChanged(user=>{
+ if(user){
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("app").style.display="block";
+  document.getElementById("adminEmail").textContent=user.email;
+  loadData();
+  renderAll();
+ }else{
+  document.getElementById("loginPage").classList.remove("hidden");
+  document.getElementById("app").style.display="none";
+ }
+});
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const btn=document.getElementById("loginBtn");
+ const error=document.getElementById("loginError");
+ btn.disabled=true;
+ btn.textContent="Signing in...";
+ error.textContent="";
+ try{
+  await auth.signInWithEmailAndPassword(
+   document.getElementById("email").value.trim(),
+   document.getElementById("password").value
+  );
+ }catch(err){
+  error.textContent="Login failed. Check your email and password.";
+ }finally{
+  btn.disabled=false;
+  btn.textContent="Secure Login";
+ }
+});
+
+async function logout(){
+ try{await auth.signOut()}
+ catch(e){alert("Could not log out. Try again.")}
+}
+
+// NAVIGATION
+document.querySelectorAll(".nav").forEach(btn=>{
+ btn.addEventListener("click",()=>{
+  document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(btn.dataset.page).classList.add("active");
+  renderAll();
+ });
+});
+
+// SHOWS
+function saveShow(){
+ const id=document.getElementById("showId").value;
+ const item={
+  id:id?Number(id):Date.now(),
+  artist:document.getElementById("showArtist").value.trim(),
+  city:document.getElementById("showCity").value.trim(),
+  venue:document.getElementById("showVenue").value.trim(),
+  date:document.getElementById("showDate").value,
+  time:document.getElementById("showTime").value.trim(),
+  url:document.getElementById("showUrl").value.trim(),
+  notes:document.getElementById("showNotes").value.trim()
+ };
+ if(!item.artist||!item.city||!item.date){
+  alert("Please enter the show name, city and date.");return;
+ }
+ if(item.url && !validUrl(item.url)){
+  alert("Please enter a valid ticket URL.");return;
+ }
+ if(id)data.shows=data.shows.map(x=>x.id===item.id?item:x);
+ else data.shows.push(item);
+ clearShowForm();saveData();
+}
+
+function validUrl(value){
+ try{return ["http:","https:"].includes(new URL(value).protocol)}
+ catch(e){return false}
+}
+
+function editShow(id){
+ const x=data.shows.find(s=>s.id===id);if(!x)return;
+ document.getElementById("showId").value=x.id;
+ document.getElementById("showArtist").value=x.artist;
+ document.getElementById("showCity").value=x.city;
+ document.getElementById("showVenue").value=x.venue;
+ document.getElementById("showDate").value=x.date;
+ document.getElementById("showTime").value=x.time;
+ document.getElementById("showUrl").value=x.url;
+ document.getElementById("showNotes").value=x.notes;
+ document.getElementById("showFormTitle").textContent="Edit Show";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function clearShowForm(){
+ ["showId","showArtist","showCity","showVenue","showDate","showTime","showUrl","showNotes"]
+ .forEach(id=>document.getElementById(id).value="");
+ document.getElementById("showFormTitle").textContent="Add New Show";
+}
+
+function deleteShow(id){
+ if(!confirm("Delete this show?"))return;
+ data.shows=data.shows.filter(x=>x.id!==id);
+ if(data.countdown===id)data.countdown=null;
+ saveData();
+}
+
+// TICKET LINKS
+function addTicket(){
+ const name=document.getElementById("ticketName").value.trim();
+ const url=document.getElementById("ticketUrl").value.trim();
+ if(!name||!validUrl(url)){alert("Enter a name and valid URL.");return}
+ data.tickets.push({id:Date.now(),name,url});
+ document.getElementById("ticketName").value="";
+ document.getElementById("ticketUrl").value="";
+ saveData();
+}
+function deleteTicket(id){
+ if(!confirm("Delete this link?"))return;
+ data.tickets=data.tickets.filter(x=>x.id!==id);saveData();
+}
+
+// COUNTDOWN
+function saveCountdown(){
+ const value=document.getElementById("countdownSelect").value;
+ data.countdown=value?Number(value):null;saveData();
+ alert("Countdown event saved.");
+}
+
+// FAQ
+function saveFaq(){
+ const id=document.getElementById("faqId").value;
+ const q=document.getElementById("faqQuestion").value.trim();
+ const a=document.getElementById("faqAnswer").value.trim();
+ if(!q||!a){alert("Enter both question and answer.");return}
+ const item={id:id?Number(id):Date.now(),q,a};
+ if(id)data.faqs=data.faqs.map(x=>x.id===item.id?item:x);
+ else data.faqs.push(item);
+ document.getElementById("faqId").value="";
+ document.getElementById("faqQuestion").value="";
+ document.getElementById("faqAnswer").value="";
+ saveData();
+}
+function editFaq(id){
+ const x=data.faqs.find(f=>f.id===id);if(!x)return;
+ document.getElementById("faqId").value=x.id;
+ document.getElementById("faqQuestion").value=x.q;
+ document.getElementById("faqAnswer").value=x.a;
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function deleteFaq(id){
+ if(!confirm("Delete this FAQ?"))return;
+ data.faqs=data.faqs.filter(x=>x.id!==id);saveData();
+}
+
+// SETTINGS
+function saveSettings(){
+ data.settings={
+  name:document.getElementById("siteName").value.trim(),
+  telegram:document.getElementById("telegramUrl").value.trim(),
+  description:document.getElementById("siteDescription").value.trim()
+ };
+ if(data.settings.telegram&&!validUrl(data.settings.telegram)){
+  alert("Enter a valid Telegram URL.");return;
+ }
+ saveData();alert("Settings saved.");
+}
+
+// BACKUP
+function exportData(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download="matt-rife-admin-backup.json";
+ a.click();URL.revokeObjectURL(url);
+}
+function importData(){
+ const file=document.getElementById("importFile").files[0];
+ if(!file){alert("Choose a backup file.");return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const incoming=JSON.parse(reader.result);
+   if(!Array.isArray(incoming.shows)||!Array.isArray(incoming.tickets)||
+      !Array.isArray(incoming.faqs)||!incoming.settings){
+    throw new Error("Invalid backup");
+   }
+   if(!confirm("Replace current dashboard data with this backup?"))return;
+   data=incoming;saveData();alert("Backup restored.");
+  }catch(e){alert("This backup file is invalid.");}
+ };
+ reader.readAsText(file);
+}
+function resetData(){
+ if(!confirm("This will replace all current dashboard data. Continue?"))return;
+ data=JSON.parse(JSON.stringify(starterData));saveData();
+}
+
+// RENDERING
+function renderAll(){
+ if(!data)return;
+ renderShows();renderTickets();renderFaqs();renderCountdown();
+ renderSettings();renderStats();
+}
+
+function renderShows(){
+ const sorted=[...data.shows].sort((a,b)=>a.date.localeCompare(b.date));
+ document.getElementById("showList").innerHTML=sorted.map(x=>`
+ <div class="event">
+  <div>
+   <strong>${safe(x.artist)} — ${safe(x.city)}</strong>
+   <div class="muted">${safe(x.venue)} · ${safe(x.date)
